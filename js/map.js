@@ -19,23 +19,12 @@ export const MAP_DATA = [
   [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
 ];
 
-export function isWalkable(px, py) {
-  const margin = 3; // 当たり判定を少し甘くして引っかかり防止
-  const points = [
-    [px + margin, py + margin],
-    [px + CONFIG.TILE_SIZE - margin, py + margin],
-    [px + margin, py + CONFIG.TILE_SIZE - margin],
-    [px + CONFIG.TILE_SIZE - margin, py + CONFIG.TILE_SIZE - margin]
-  ];
-
-  for (const [x, y] of points) {
-    const col = Math.floor(x / CONFIG.TILE_SIZE);
-    const row = Math.floor(y / CONFIG.TILE_SIZE);
-    if (!MAP_DATA[row] || MAP_DATA[row][col] !== 0) {
-      return false;
-    }
+// マス単位（col, row）で通行可能か判定
+export function isTileWalkable(col, row) {
+  if (!MAP_DATA[row] || MAP_DATA[row][col] === undefined) {
+    return false;
   }
-  return true;
+  return MAP_DATA[row][col] === 0;
 }
 
 export function drawMap(ctx) {
@@ -48,7 +37,6 @@ export function drawMap(ctx) {
       if (tile === 2) ctx.fillStyle = CONFIG.PALETTE.U;
       ctx.fillRect(c * T, r * T, T, T);
 
-      // ドット感が出るように微細な枠線/模様
       if (tile === 1) {
         ctx.fillStyle = '#183011';
         ctx.fillRect(c * T + 4, r * T + 4, T - 8, T - 8);
