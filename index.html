@@ -3,17 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>test</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Pixel RPG Test</title>
+  <style>
+    body {
+      background: #111;
+      color: #eee;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    canvas {
+      border: 2px solid #666;
+      background: #4a7c36;
+      width: 640px;
+      height: 480px;
+      image-rendering: pixelated;
+    }
+  </style>
 </head>
 <body>
-  <div id="game-container">
-    <canvas id="gameCanvas" width="320" height="240"></canvas>
-    <div id="ui-bar">
-      <span id="pos-info">X: 0, Y: 0</span>
-      <span>[WASD / 矢印キー] 移動</span>
-    </div>
-  </div>
-  <script type="module" src="js/main.js"></script>
+  <canvas id="c" width="320" height="240"></canvas>
+  <p id="status">起動中...</p>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const status = document.getElementById('status');
+
+    let x = 48, y = 48;
+    const keys = {};
+    window.addEventListener('keydown', e => keys[e.key] = true);
+    window.addEventListener('keyup', e => keys[e.key] = false);
+
+    function loop() {
+      if (keys['ArrowUp'] || keys['w']) y -= 1.5;
+      if (keys['ArrowDown'] || keys['s']) y += 1.5;
+      if (keys['ArrowLeft'] || keys['a']) x -= 1.5;
+      if (keys['ArrowRight'] || keys['d']) x += 1.5;
+
+      ctx.fillStyle = '#4a7c36';
+      ctx.fillRect(0, 0, 320, 240);
+
+      // 壁ブロック
+      ctx.fillStyle = '#234419';
+      ctx.fillRect(100, 80, 16, 16);
+
+      // プレイヤー（青いドット四角）
+      ctx.fillStyle = '#3366cc';
+      ctx.fillRect(Math.round(x), Math.round(y), 16, 16);
+
+      status.textContent = `動作OK! X:${Math.round(x)} Y:${Math.round(y)}`;
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
 </body>
 </html>
