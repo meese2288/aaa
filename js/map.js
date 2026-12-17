@@ -1,41 +1,58 @@
-import { drawMap } from './map.js';
-import { Player } from './player.js';
-import { SPRITES } from './sprites.js';
-import { NetworkManager } from './network.js';
+import { CONFIG } from './config.js';
 
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const posInfo = document.getElementById('pos-info');
+// 0: 草地, 1: 壁(木), 2: 水(通行不可)
+export const MAP_DATA = [
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,1],
+  [1,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,2,2,2,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,2,2,2,0,0,0,0,0,0,0,1,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+];
 
-const keys = {};
-window.addEventListener('keydown', (e) => { keys[e.key] = true; });
-window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+export function isWalkable(px, py) {
+  const margin = 3; // 当たり判定を少し甘くして引っかかり防止
+  const points = [
+    [px + margin, py + margin],
+    [px + CONFIG.TILE_SIZE - margin, py + margin],
+    [px + margin, py + CONFIG.TILE_SIZE - margin],
+    [px + CONFIG.TILE_SIZE - margin, py + CONFIG.TILE_SIZE - margin]
+  ];
 
-const player = new Player('me', 'You', 32, 32, true);
-const network = new NetworkManager(player);
-
-function gameLoop() {
-  // 1. 更新
-  player.update(keys);
-  network.sync();
-
-  // 2. 描画
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawMap(ctx);
-
-  // 他プレイヤーの描画
-  for (const other of network.getOtherPlayers()) {
-    const p = new Player(other.id, other.name, other.x, other.y, false);
-    p.draw(ctx, SPRITES.playerOther);
+  for (const [x, y] of points) {
+    const col = Math.floor(x / CONFIG.TILE_SIZE);
+    const row = Math.floor(y / CONFIG.TILE_SIZE);
+    if (!MAP_DATA[row] || MAP_DATA[row][col] !== 0) {
+      return false;
+    }
   }
-
-  // 自分の描画
-  player.draw(ctx, SPRITES.playerSelf);
-
-  // UI更新
-  posInfo.textContent = `X: ${Math.round(player.x)}, Y: ${Math.round(player.y)}`;
-
-  requestAnimationFrame(gameLoop);
+  return true;
 }
 
-gameLoop();
+export function drawMap(ctx) {
+  const T = CONFIG.TILE_SIZE;
+  for (let r = 0; r < MAP_DATA.length; r++) {
+    for (let c = 0; c < MAP_DATA[r].length; c++) {
+      const tile = MAP_DATA[r][c];
+      if (tile === 0) ctx.fillStyle = CONFIG.PALETTE.G;
+      if (tile === 1) ctx.fillStyle = CONFIG.PALETTE.T;
+      if (tile === 2) ctx.fillStyle = CONFIG.PALETTE.U;
+      ctx.fillRect(c * T, r * T, T, T);
+
+      // ドット感が出るように微細な枠線/模様
+      if (tile === 1) {
+        ctx.fillStyle = '#183011';
+        ctx.fillRect(c * T + 4, r * T + 4, T - 8, T - 8);
+      }
+    }
+  }
+}
