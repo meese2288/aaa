@@ -1,35 +1,79 @@
+import { CONFIG } from './config.js';
+import { isTileWalkable } from './map.js';
+
+// 将来的にFirebaseやWebSocketと接続するための窓口クラス
 export class NetworkManager {
-  constructor(selfPlayer) {
+  constructor(selfPlayer, onChat) {
     this.selfPlayer = selfPlayer;
+    this.onChat = onChat;
     this.otherPlayers = new Map();
 
-    // マス座標（col, row）で管理するダミープレイヤー
-    this.otherPlayers.set('bot1', {
-      id: 'bot1',
-      name: 'Guest_01',
-      col: 10,
-      row: 7,
-      dir: 1,
-      tick: 0
+    // オンライン同期テスト用のダミー他プレイヤー（グリッド移動）
+    this.otherPlayers.set('guest_1', {
+      id: 'guest_1',
+      name: 'Kaito',
+      col: 6,
+      row: 4,
+      dir: 'right',
+      tick: 0,
+      stepToggle: false
+    });
+
+    this.otherPlayers.set('guest_2', {
+      id: 'guest_2',
+      name: 'Aoi',
+      col: 12,
+      row: 9,
+      dir: 'down',
+      tick: 15,
+      stepToggle: false
     });
   }
 
-  sync() {
-    const bot = this.otherPlayers.get('bot1');
-    if (!bot) return;
+  sendChat(text) {
+    if (this.onChat) {
+      this.onChat(this.selfPlayer.name, text);
+    }
+  }
 
-    // 一定間隔（30フレームごと）に1マスずつカクカク歩かせる
-    bot.tick++;
-    if (bot.tick >= 30) {
-      bot.tick = 0;
-      bot.col += bot.dir;
-      if (bot.col >= 13 || bot.col <= 8) {
-        bot.dir *= -1;
+  sync(blockedChecker) {
+    for (const p of this.otherPlayers.values()) {
+      p.tick++;
+      if (p.tick >= 36) {
+        p.tick = 0;
+        const moves = [
+          { dc: 0, dr: -1, dir: 'up' },
+          { dc: 0, dr: 1, dir: 'down' },
+          { dc: -1, dr: 0, dir: 'left' },
+          { dc: 1, dr: 0, dir: 'right' }
+        ];
+        const m = moves[Math.floor(Math.random() * moves.length)];
+        p.dir = m.dir;
+        const nc = p.col + m.dc;
+        const nr = p.row + m.dr;
+        if (isTileWalkable(nc, nr, blockedChecker)) {
+          p.col = nc;
+          p.row = nr;
+          p.stepToggle = !p.stepToggle;
+        }
       }
     }
   }
 
-  getOtherPlayers() {
-    return Array.from(this.otherPlayers.values());
+  drawOthers(ctx, camX, camY, sprites, tick) {
+    const T = CONFIG.TILE_SIZE;
+    for (const p of this.otherPlayers.values()) {
+      const sx = Math.round(p.col * T - camX);
+      const sy = Math.round(p.row * T - camY);
+      const sprite = p.stepToggle
+        ? (Math.floor(tick / 20) % 2 === 0 ? sprites.otherStand : sprites.otherStep)
+        : sprites.otherStand;
+
+      ctx.drawImage(sprite, sx, sy);
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = '6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.name, sx + T / 2, sy - 2);
+    }
   }
 }
