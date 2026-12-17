@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>でんたく</title>
+  <title>Pixel Quest Online</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,16 +20,20 @@
 
     <div id="chat-log"></div>
 
+    <form id="chat-form">
+      <input id="chat-input" type="text" maxlength="60" placeholder="チャットを入力して Enter..." autocomplete="off">
+      <button id="chat-send" type="submit">送信</button>
+    </form>
+
     <div id="touch-controls">
       <div id="dpad">
-        <button class="pad-btn up" data-key="ArrowUp">▲</button>
-        <button class="pad-btn left" data-key="ArrowLeft">◀</button>
-        <button class="pad-btn right" data-key="ArrowRight">▶</button>
-        <button class="pad-btn down" data-key="ArrowDown">▼</button>
+        <button type="button" class="pad-btn up" data-key="ArrowUp">▲</button>
+        <button type="button" class="pad-btn left" data-key="ArrowLeft">◀</button>
+        <button type="button" class="pad-btn right" data-key="ArrowRight">▶</button>
+        <button type="button" class="pad-btn down" data-key="ArrowDown">▼</button>
       </div>
       <div id="action-pads">
-        <button class="act-btn" id="btn-b" data-key="x">B / 攻撃</button>
-        <button class="act-btn primary" id="btn-a" data-key="Enter">A / 決定</button>
+        <button type="button" class="act-btn primary" id="btn-a" data-action="confirm">決定 (Z / Enter)</button>
       </div>
     </div>
   </div>
