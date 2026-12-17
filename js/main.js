@@ -12,6 +12,8 @@ const hudStats = document.getElementById('hud-stats');
 const hudPos = document.getElementById('hud-pos');
 const messageBox = document.getElementById('message-box');
 const chatLog = document.getElementById('chat-log');
+const chatForm = document.getElementById('chat-form');
+const chatInput = document.getElementById('chat-input');
 
 const keys = {};
 let tick = 0;
@@ -33,7 +35,7 @@ const network = new NetworkManager(player, (sender, text) => {
 const npcs = [
   new Npc('npc_1', '村長', 4, 2, [
     'ようこそドット絵のフィールドへ！',
-    'Aボタンで話しかけ、Bボタンでスライムを倒せるぞ。'
+    '村人との会話も、スライムとの戦闘も「決定」キーでできるぞ。'
   ])
 ];
 
@@ -68,48 +70,7 @@ function hideMessage() {
   dialogIndex = 0;
 }
 
-function triggerActionA() {
-  // メッセージ表示中なら送り・閉じ
-  if (activeNpc) {
-    dialogIndex++;
-    if (dialogIndex < activeNpc.lines.length) {
-      showMessage(`${activeNpc.name}：「${activeNpc.lines[dialogIndex]}」`);
-    } else {
-      hideMessage();
-    }
-    return;
-  }
-  if (!messageBox.classList.contains('hidden')) {
-    hideMessage();
-    return;
-  }
-
-  const front = player.getFrontTile();
-  const targetNpc = npcs.find((n) => n.col === front.col && n.row === front.row);
-  if (targetNpc) {
-    activeNpc = targetNpc;
-    dialogIndex = 0;
-    showMessage(`${targetNpc.name}：「${targetNpc.lines[0]}」`);
-    network.sendChat(`${targetNpc.name}に話しかけた`);
-  }
-}
-
-function triggerActionB() {
-  if (!messageBox.classList.contains('hidden')) {
-    hideMessage();
-    return;
-  }
-
-  const front = player.getFrontTile();
-  const targetMonster = monsters.find(
-    (m) => m.alive && m.col === front.col && m.row === front.row
-  );
-
-  if (!targetMonster) {
-    appendLog('空振りした！（スライムの隣でBを押してみよう）');
-    return;
-  }
-
+function attackMonster(targetMonster) {
   targetMonster.hp -= player.atk;
   if (targetMonster.hp <= 0) {
     targetMonster.alive = false;
@@ -124,16 +85,68 @@ function triggerActionB() {
   }
 }
 
+// 会話・戦闘・メッセージ送りをすべて同じ「決定」アクションに集約
+function triggerConfirm() {
+  if (activeNpc) {
+    dialogIndex++;
+    if (dialogIndex < activeNpc.lines.length) {
+      showMessage(`${activeNpc.name}：「${activeNpc.lines[dialogIndex]}」`);
+    } else {
+      hideMessage();
+    }
+    return;
+  }
+
+  if (!messageBox.classList.contains('hidden')) {
+    hideMessage();
+    return;
+  }
+
+  const front = player.getFrontTile();
+
+  // 1. 目の前に村人（NPC）がいれば会話を開始
+  const targetNpc = npcs.find((n) => n.col === front.col && n.row === front.row);
+  if (targetNpc) {
+    activeNpc = targetNpc;
+    dialogIndex = 0;
+    showMessage(`${targetNpc.name}：「${targetNpc.lines[0]}」`);
+    return;
+  }
+
+  // 2. 目の前にエネミーがいれば戦闘（攻撃）を開始
+  const targetMonster = monsters.find(
+    (m) => m.alive && m.col === front.col && m.row === front.row
+  );
+  if (targetMonster) {
+    attackMonster(targetMonster);
+    return;
+  }
+
+  appendLog('目の前には何もない。');
+}
+
+// チャット送信
+chatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = chatInput.value.trim();
+  if (!text) return;
+  network.sendChat(text);
+  chatInput.value = '';
+  chatInput.blur();
+});
+
+// キーボード操作（チャット入力中は移動・決定キーを無効化）
 window.addEventListener('keydown', (e) => {
+  if (document.activeElement === chatInput) return;
+
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
     e.preventDefault();
   }
+
   keys[e.key] = true;
 
-  if (e.key === 'Enter' || e.key === 'z' || e.key === 'Z') {
-    triggerActionA();
-  } else if (e.key === 'x' || e.key === 'X' || e.key === ' ') {
-    triggerActionB();
+  if (!e.repeat && (e.key === 'Enter' || e.key === 'z' || e.key === 'Z' || e.key === ' ')) {
+    triggerConfirm();
   }
 });
 
@@ -141,16 +154,14 @@ window.addEventListener('keyup', (e) => {
   keys[e.key] = false;
 });
 
-// タッチ操作バインド
-document.querySelectorAll('[data-key]').forEach((btn) => {
+// タッチ十字キー＆決定ボタン
+document.querySelectorAll('.pad-btn[data-key]').forEach((btn) => {
   const key = btn.getAttribute('data-key');
 
   const press = (e) => {
     e.preventDefault();
     btn.classList.add('active');
     keys[key] = true;
-    if (key === 'Enter') triggerActionA();
-    if (key === 'x') triggerActionB();
   };
 
   const release = (e) => {
@@ -164,6 +175,22 @@ document.querySelectorAll('[data-key]').forEach((btn) => {
   btn.addEventListener('pointerleave', release);
   btn.addEventListener('pointercancel', release);
 });
+
+const confirmBtn = document.getElementById('btn-a');
+if (confirmBtn) {
+  confirmBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    confirmBtn.classList.add('active');
+    triggerConfirm();
+  });
+  const releaseConfirm = (e) => {
+    e.preventDefault();
+    confirmBtn.classList.remove('active');
+  };
+  confirmBtn.addEventListener('pointerup', releaseConfirm);
+  confirmBtn.addEventListener('pointerleave', releaseConfirm);
+  confirmBtn.addEventListener('pointercancel', releaseConfirm);
+}
 
 function getCameraPos() {
   const viewW = CONFIG.VIEW_COLS * CONFIG.TILE_SIZE;
@@ -217,5 +244,5 @@ function gameLoop() {
   requestAnimationFrame(gameLoop);
 }
 
-appendLog('ドット絵オンラインRPG起動！村長に近づいてA、スライムに近づいてBを押そう。');
+appendLog('起動完了！WASD / 矢印キーで移動、Z / Enter / 決定ボタンで会話・攻撃ができるぞ。');
 gameLoop();
